@@ -1,0 +1,154 @@
+library-final/
+├── backend/
+│   ├── server.js
+│   ├── package.json
+│   └── .env
+│
+├── frontend/
+│   ├── index.html
+│   ├── style.css
+│   └── app.js
+{
+  "name": "library-backend",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "mongoose": "^7.0.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.0.0"
+  }
+}
+require("dotenv").config();
+const express = require("express");
+const mongoose = require("mongoose");
+const cors = require("cors");
+
+const app = express();
+app.use(cors());
+app.use(express.json());
+
+// CONNECT DATABASE
+mongoose.connect(process.env.MONGO_URL)
+  .then(() => console.log("MongoDB connected"))
+  .catch(err => console.log(err));
+
+// MODEL
+const Book = mongoose.model("Book", {
+  title: String,
+  author: String,
+  quantity: Number
+});
+
+// API
+app.get("/api/books", async (req, res) => {
+  const books = await Book.find();
+  res.json(books);
+});
+
+app.post("/api/books", async (req, res) => {
+  const book = new Book(req.body);
+  await book.save();
+  res.json(book);
+});
+
+app.delete("/api/books/:id", async (req, res) => {
+  await Book.findByIdAndDelete(req.params.id);
+  res.json({ message: "Deleted" });
+});
+
+// START SERVER
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log("Server running"));
+MONGO_URL=mongodb+srv://username:password@cluster.mongodb.net/library_db
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Library</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>📚 Library Management</h1>
+
+<div class="form">
+  <input id="title" placeholder="Book title">
+  <input id="author" placeholder="Author">
+  <input id="quantity" type="number" placeholder="Quantity">
+  <button onclick="addBook()">Add Book</button>
+</div>
+
+<div id="list"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial;
+  text-align: center;
+  background: #f4f4f4;
+}
+
+.form input {
+  margin: 5px;
+  padding: 8px;
+}
+
+button {
+  padding: 8px 12px;
+  background: blue;
+  color: white;
+  border: none;
+}
+
+.book {
+  background: white;
+  margin: 10px auto;
+  padding: 10px;
+  width: 300px;
+  border-radius: 8px;
+}
+const API = "https://YOUR-RENDER-URL.onrender.com/api"; // sửa sau khi deploy
+
+function loadBooks() {
+  fetch(API + "/books")
+    .then(res => res.json())
+    .then(data => {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      data.forEach(book => {
+        list.innerHTML += `
+          <div class="book">
+            <h3>${book.title}</h3>
+            <p>${book.author}</p>
+            <p>Qty: ${book.quantity}</p>
+            <button onclick="deleteBook('${book._id}')">Delete</button>
+          </div>
+        `;
+      });
+    });
+}
+
+function addBook() {
+  fetch(API + "/books", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      title: title.value,
+      author: author.value,
+      quantity: quantity.value
+    })
+  }).then(loadBooks);
+}
+
+function deleteBook(id) {
+  fetch(API + "/books/" + id, {
+    method: "DELETE"
+  }).then(loadBooks);
+}
+
+loadBooks();
